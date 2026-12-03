@@ -150,7 +150,7 @@ $('calibrate').onclick=()=>{
  const margins=nearest.map(x=>x.ds[0]-x.ds[1]).sort((a,b)=>a-b);
  const median=margins[Math.floor(margins.length/2)];
  $('sampled').textContent='64';$('unique').textContent=unique;$('minDist').textContent=minD.toFixed(1);$('margin').textContent=median.toFixed(1);
- $('summary').innerHTML=`<span class="${unique===128&&minD>12?'good':'warn'}">${unique===128?'All 64 samples are distinct under the current camera capture.':'Some colours are colliding or nearly colliding.'}</span> The minimum closest-pair distance is ${minD.toFixed(1)} RGB units. Larger distance is better.`;
+ $('summary').innerHTML=`<span class="${unique===64&&minD>12?'good':'warn'}">${unique===64?'All 64 samples are distinct under the current camera capture.':'Some colours are colliding or nearly colliding.'}</span> The minimum closest-pair distance is ${minD.toFixed(1)} RGB units. Larger distance is better.`;
  let rows='<table><thead><tr><th>Cell</th><th>Expected RGB</th><th>Captured RGB</th><th>Nearest other sample</th></tr></thead><tbody>';
  calSamples.forEach((s,i)=>{let best=Infinity,bj=-1;calSamples.forEach((t,j)=>{if(i!==j&&dist(s,t)<best){best=dist(s,t);bj=j;}});
  rows+=`<tr><td>${i}</td><td>${colours[i].join(', ')}</td><td>${s.map(Math.round).join(', ')}</td><td>${bj} (${best.toFixed(1)})</td></tr>`;});
