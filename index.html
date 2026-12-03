@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>64-Colour Optical Link POC</title>
+<title>8-Colour Optical Link POC</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#18202a;background:#f5f7fa}
 body{margin:0;padding:18px;max-width:1100px;margin-inline:auto}
@@ -14,7 +14,7 @@ button.primary{background:#18202a;color:white;border-color:#18202a}
 button:disabled{opacity:.45}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .tab.active{background:#18202a;color:#fff}
-#board{background:#fff;border:16px solid #111;border-radius:4px;padding:12px;max-width:924px;margin:12px auto;box-sizing:border-box}\n#palette{display:grid;grid-template-columns:repeat(8,minmax(12px,1fr));gap:3px;max-width:900px;margin:12px auto}
+#board{background:#fff;border:16px solid #111;border-radius:4px;padding:12px;max-width:924px;margin:12px auto;box-sizing:border-box}\n#palette{display:grid;grid-template-columns:repeat(4,minmax(12px,1fr));gap:3px;max-width:900px;margin:12px auto}
 .swatch{aspect-ratio:1.35;position:relative;border:1px solid #0002;border-radius:2px}
 .swatch small{position:absolute;inset:auto 0 2px;text-align:center;font-size:9px;color:#fff;text-shadow:0 1px 3px #000,1px 0 #000}
 #videoWrap{position:relative;max-width:900px;margin:12px auto}
@@ -32,19 +32,19 @@ table{border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px so
 </style>
 </head>
 <body>
-<h1>64-colour optical link — distinguishability POC</h1>
-<p class="muted">Two-device experiment: show the palette on one screen and point the other device's camera at it. This tests whether 64 colour states survive your display + camera + room conditions.</p>
+<h1>8-colour optical link — distinguishability POC</h1>
+<p class="muted">Two-device experiment: show the palette on one screen and point the other device's camera at it. This tests whether 8 colour states survive your display + camera + room conditions.</p>
 <div class="tabs">
 <button class="tab active" id="senderTab">Sender / display</button>
 <button class="tab" id="receiverTab">Receiver / camera</button>
 </div>
 <section id="sender" class="panel">
 <h2>1. Display calibration palette</h2>
-<p>64 RGB states arranged as 8 columns × 8 rows. The thick black frame is the automatic finder target: keep the complete framed grid visible, increase screen brightness, and avoid glare.</p>
+<p>8 high-contrast RGB states arranged as 4 columns × 2 rows. The thick black frame is the automatic finder target: keep the complete framed grid visible, increase screen brightness, and avoid glare.</p>
 <div class="stats">
-<div class="stat"><b>64</b><span>colour states</span></div>
-<div class="stat"><b>6 bits</b><span>per ideal symbol</span></div>
-<div class="stat"><b>8 × 8</b><span>calibration patches</span></div>
+<div class="stat"><b>8</b><span>colour states</span></div>
+<div class="stat"><b>3 bits</b><span>per ideal symbol</span></div>
+<div class="stat"><b>4 × 2</b><span>calibration patches</span></div>
 </div>
 <div id="board"><div id="palette"></div></div>
 <p class="muted">For best results, open this page on a laptop/tablet as the sender. Set browser zoom so the entire palette is large and unobstructed.</p>
@@ -52,7 +52,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px so
 </section>
 <section id="receiver" class="panel hidden">
 <h2>2. Capture and calibrate</h2>
-<p>Open this page on the camera device and point it at the sender. The receiver automatically finds the thick frame, corrects perspective, and samples the 64 cells. No corner tapping.</p>
+<p>Open this page on the camera device and point it at the sender. The receiver automatically finds the thick frame, corrects perspective, and samples the 8 cells. No corner tapping.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
 <select id="cameraSelect"><option value="">Default camera</option></select>
 <button class="primary" id="startCamera">Start camera</button>
@@ -81,8 +81,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px so
 <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
 <script>
 const colours=[];
-for(let r=0;r<4;r++) for(let g=0;g<4;g++) for(let b=0;b<4;b++)
-  colours.push([r*85,g*85,b*85]);
+colours.push(...[[255,0,0],[0,255,0],[0,0,255],[255,255,0],[0,255,255],[255,0,255],[255,128,0],[255,255,255]]);
 const palette=document.getElementById('palette');
 colours.forEach((c,i)=>{
  const d=document.createElement('div');d.className='swatch';
@@ -96,7 +95,7 @@ let stream=null,boardQuad=null,calSamples=[],running=false,raf=0,detectorReady=f
 const video=$('video'),overlay=$('overlay'),ctx=overlay.getContext('2d');
 const sampleCanvas=document.createElement('canvas'),sctx=sampleCanvas.getContext('2d',{willReadFrequently:true});
 const warpCanvas=document.createElement('canvas'),wctx=warpCanvas.getContext('2d',{willReadFrequently:true});
-warpCanvas.width=1080;warpCanvas.height=800;
+warpCanvas.width=1080;warpCanvas.height=470;
 function drawOverlay(){
  const w=video.clientWidth,h=video.clientHeight;
  overlay.width=Math.max(1,Math.round(w*devicePixelRatio));overlay.height=Math.max(1,Math.round(h*devicePixelRatio));
@@ -127,16 +126,16 @@ function detectBoard(){
     const q=orderQuad(pts),width=(Math.hypot(q[1].x-q[0].x,q[1].y-q[0].y)+Math.hypot(q[2].x-q[3].x,q[2].y-q[3].y))/2;
     const height=(Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y)+Math.hypot(q[2].x-q[1].x,q[2].y-q[1].y))/2;
     const ratio=width/height;
-    if(ratio>1.05&&ratio<1.75){best=q;bestArea=area;}
+    if(ratio>2.0&&ratio<2.65){best=q;bestArea=area;}
    }
    approx.delete();c.delete();
   }
   if(best){
    boardQuad=best.map(p=>({x:p.x/src.cols,y:p.y/src.rows}));
    const from=cv.matFromArray(4,1,cv.CV_32FC2,[best[0].x,best[0].y,best[1].x,best[1].y,best[2].x,best[2].y,best[3].x,best[3].y]);
-   const to=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,1080,0,1080,800,0,800]);
+   const to=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,1080,0,1080,470,0,470]);
    const transform=cv.getPerspectiveTransform(from,to),warped=new cv.Mat();
-   cv.warpPerspective(src,warped,transform,new cv.Size(1080,800));
+   cv.warpPerspective(src,warped,transform,new cv.Size(1080,470));
    cv.imshow(warpCanvas,warped);
    from.delete();to.delete();transform.delete();warped.delete();
    $('detectStatus').textContent='Grid detected — perspective corrected';
@@ -152,8 +151,8 @@ function detectBoard(){
 function readWarpedCells(){
  const img=wctx.getImageData(0,0,1080,800),samples=[];
  // The frame and padding occupy the outer ~3.5%; sample the centre of each colour patch.
- for(let row=0;row<8;row++)for(let col=0;col<8;col++){
-  const cx=(30+(col+.5)*127.5)/1080,cy=(30+(row+.5)*92.5)/800;
+ for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+  const cx=(46+(col+.5)*254.5)/1080,cy=(46+(row+.5)*187)/470;
   samples.push(meanPatch(img,cx,cy));
  }
  return samples;
@@ -193,8 +192,8 @@ $('calibrate').onclick=()=>{
  const unique=calSamples.filter((s,i)=>!calSamples.slice(0,i).some(t=>dist(s,t)<3)).length;
  const minD=Math.min(...nearest.map(x=>x.ds[0]));
  const margins=nearest.map(x=>x.ds[1]-x.ds[0]).sort((a,b)=>a-b),median=margins[Math.floor(margins.length/2)];
- $('sampled').textContent='64';$('unique').textContent=unique;$('minDist').textContent=minD.toFixed(1);$('margin').textContent=median.toFixed(1);
- $('summary').innerHTML=`<span class="${unique===64&&minD>12?'good':'warn'}">${unique===64?'All 64 samples are distinct under the current camera capture.':'Some colours are colliding or nearly colliding.'}</span> Minimum nearest-neighbour distance: ${minD.toFixed(1)} camera RGB units. Larger separation is better.`;
+ $('sampled').textContent='8';$('unique').textContent=unique;$('minDist').textContent=minD.toFixed(1);$('margin').textContent=median.toFixed(1);
+ $('summary').innerHTML=`<span class="${unique===8&&minD>12?'good':'warn'}">${unique===8?'All 8 samples are distinct under the current camera capture.':'Some colours are colliding or nearly colliding.'}</span> Minimum nearest-neighbour distance: ${minD.toFixed(1)} camera RGB units. Larger separation is better.`;
  let rows='<table><thead><tr><th>Cell</th><th>Expected RGB</th><th>Captured RGB</th><th>Nearest other sample</th></tr></thead><tbody>';
  calSamples.forEach((s,i)=>{let best=Infinity,bj=-1;calSamples.forEach((t,j)=>{if(i!==j&&dist(s,t)<best){best=dist(s,t);bj=j;}});
  rows+=`<tr><td>${i}</td><td>${colours[i].join(', ')}</td><td>${s.map(Math.round).join(', ')}</td><td>${bj} (${best.toFixed(1)})</td></tr>`;});
@@ -206,7 +205,7 @@ $('testLive').onclick=()=>{running=!running;$('testLive').textContent=running?'S
  if(boardQuad&&calSamples.length){
   const live=readWarpedCells(),decoded=live.map(s=>{let best=Infinity,second=Infinity,idx=0;calSamples.forEach((t,j)=>{const d=dist(s,t);if(d<best){second=best;best=d;idx=j;}else if(d<second)second=d;});return {idx,best,second};});
   const confidence=decoded.filter(x=>x.best<35&&x.second-x.best>5).length;
-  $('summary').textContent=`Live: ${confidence}/64 cells decode confidently. This is a rough stability indicator, not a bit-error-rate measurement.`;
+  $('summary').textContent=`Live: ${confidence}/8 cells decode confidently. This is a rough stability indicator, not a bit-error-rate measurement.`;
  }
  raf=requestAnimationFrame(loop);
 };loop();};
