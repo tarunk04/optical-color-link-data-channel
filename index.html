@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>128-Colour Optical Link POC</title>
+<title>64-Colour Optical Link POC</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#18202a;background:#f5f7fa}
 body{margin:0;padding:18px;max-width:1100px;margin-inline:auto}
@@ -14,7 +14,7 @@ button.primary{background:#18202a;color:white;border-color:#18202a}
 button:disabled{opacity:.45}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .tab.active{background:#18202a;color:#fff}
-#palette{display:grid;grid-template-columns:repeat(16,minmax(12px,1fr));gap:3px;max-width:900px;margin:12px auto}
+#palette{display:grid;grid-template-columns:repeat(8,minmax(12px,1fr));gap:3px;max-width:900px;margin:12px auto}
 .swatch{aspect-ratio:1.35;position:relative;border:1px solid #0002;border-radius:2px}
 .swatch small{position:absolute;inset:auto 0 2px;text-align:center;font-size:9px;color:#fff;text-shadow:0 1px 3px #000,1px 0 #000}
 #videoWrap{position:relative;max-width:900px;margin:12px auto}
@@ -32,19 +32,19 @@ table{border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px so
 </style>
 </head>
 <body>
-<h1>128-colour optical link — distinguishability POC</h1>
-<p class="muted">Two-device experiment: show the palette on one screen and point the other device's camera at it. This tests whether 128 colour states survive your display + camera + room conditions.</p>
+<h1>64-colour optical link — distinguishability POC</h1>
+<p class="muted">Two-device experiment: show the palette on one screen and point the other device's camera at it. This tests whether 64 colour states survive your display + camera + room conditions.</p>
 <div class="tabs">
 <button class="tab active" id="senderTab">Sender / display</button>
 <button class="tab" id="receiverTab">Receiver / camera</button>
 </div>
 <section id="sender" class="panel">
 <h2>1. Display calibration palette</h2>
-<p>128 RGB states arranged as 16 columns × 8 rows. Keep the whole grid visible, increase screen brightness, and avoid glare. The small numbers identify cells; the receiver samples the centre of each patch.</p>
+<p>64 RGB states arranged as 8 columns × 8 rows. Keep the whole grid visible, increase screen brightness, and avoid glare. The small numbers identify cells; the receiver samples the centre of each patch.</p>
 <div class="stats">
-<div class="stat"><b>128</b><span>colour states</span></div>
-<div class="stat"><b>7 bits</b><span>per ideal symbol</span></div>
-<div class="stat"><b>16 × 8</b><span>calibration patches</span></div>
+<div class="stat"><b>64</b><span>colour states</span></div>
+<div class="stat"><b>6 bits</b><span>per ideal symbol</span></div>
+<div class="stat"><b>8 × 8</b><span>calibration patches</span></div>
 </div>
 <div id="palette"></div>
 <p class="muted">For best results, open this page on a laptop/tablet as the sender. Set browser zoom so the entire palette is large and unobstructed.</p>
@@ -65,7 +65,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px so
 </div>
 <p id="cornerStatus" class="muted">Corners selected: 0 / 4</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
-<button class="primary" id="calibrate" disabled>Calibrate 128 colours</button>
+<button class="primary" id="calibrate" disabled>Calibrate 64 colours</button>
 <button id="testLive" disabled>Test live decoding</button>
 </div>
 <div class="stats" style="margin-top:12px">
@@ -149,8 +149,8 @@ $('calibrate').onclick=()=>{
  const minD=Math.min(...nearest.map(x=>x.ds[0]));
  const margins=nearest.map(x=>x.ds[0]-x.ds[1]).sort((a,b)=>a-b);
  const median=margins[Math.floor(margins.length/2)];
- $('sampled').textContent='128';$('unique').textContent=unique;$('minDist').textContent=minD.toFixed(1);$('margin').textContent=median.toFixed(1);
- $('summary').innerHTML=`<span class="${unique===128&&minD>12?'good':'warn'}">${unique===128?'All 128 samples are distinct under the current camera capture.':'Some colours are colliding or nearly colliding.'}</span> The minimum closest-pair distance is ${minD.toFixed(1)} RGB units. Larger distance is better.`;
+ $('sampled').textContent='64';$('unique').textContent=unique;$('minDist').textContent=minD.toFixed(1);$('margin').textContent=median.toFixed(1);
+ $('summary').innerHTML=`<span class="${unique===128&&minD>12?'good':'warn'}">${unique===128?'All 64 samples are distinct under the current camera capture.':'Some colours are colliding or nearly colliding.'}</span> The minimum closest-pair distance is ${minD.toFixed(1)} RGB units. Larger distance is better.`;
  let rows='<table><thead><tr><th>Cell</th><th>Expected RGB</th><th>Captured RGB</th><th>Nearest other sample</th></tr></thead><tbody>';
  calSamples.forEach((s,i)=>{let best=Infinity,bj=-1;calSamples.forEach((t,j)=>{if(i!==j&&dist(s,t)<best){best=dist(s,t);bj=j;}});
  rows+=`<tr><td>${i}</td><td>${colours[i].join(', ')}</td><td>${s.map(Math.round).join(', ')}</td><td>${bj} (${best.toFixed(1)})</td></tr>`;});
@@ -170,7 +170,7 @@ $('testLive').onclick=()=>{
    decoded.push({idx,best,second});
   }
   const confidence=decoded.filter(x=>x.best<35&&x.second-x.best>5).length;
-  $('summary').textContent=`Live: ${confidence}/128 cells currently decode with a basic confidence threshold. This is a rough stability indicator, not a bit-error-rate measurement.`;
+  $('summary').textContent=`Live: ${confidence}/64 cells currently decode with a basic confidence threshold. This is a rough stability indicator, not a bit-error-rate measurement.`;
   raf=requestAnimationFrame(loop);
  };
  loop();
