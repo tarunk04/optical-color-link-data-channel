@@ -80,8 +80,8 @@ table{border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px so
 <p class="muted">Important: this is a controlled lab POC, not yet a data-transfer protocol. Auto white balance, exposure, focus, display brightness, viewing angle and ambient light can change the results. Browser camera access generally requires HTTPS or localhost.</p>
 <script>
 const colours=[];
-for(let r=0;r<4;r++) for(let g=0;g<4;g++) for(let b=0;b<8;b++)
-  colours.push([Math.round(r*255/3),Math.round(g*255/3),Math.round(b*255/7)]);
+for(let r=0;r<4;r++) for(let g=0;g<4;g++) for(let b=0;b<4;b++)
+  colours.push([r*85,g*85,b*85]);
 const palette=document.getElementById('palette');
 colours.forEach((c,i)=>{
  const d=document.createElement('div');d.className='swatch';
@@ -140,8 +140,8 @@ function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
 $('calibrate').onclick=()=>{
  if(!video.videoWidth||corners.length!==4)return;
  const img=getFrame();calSamples=[];
- for(let row=0;row<8;row++)for(let col=0;col<16;col++){
-  const p=bilerp((col+.5)/16,(row+.5)/8);
+ for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+  const p=bilerp((col+.5)/8,(row+.5)/8);
   calSamples.push(meanPatch(img,p.x,p.y));
  }
  const nearest=calSamples.map((s,i)=>({i,ds:calSamples.map((t,j)=>j===i?Infinity:dist(s,t)).sort((a,b)=>a-b)}));
@@ -163,8 +163,8 @@ $('testLive').onclick=()=>{
  const loop=()=>{
   if(!running)return;
   const img=getFrame(),decoded=[];
-  for(let row=0;row<8;row++)for(let col=0;col<16;col++){
-   const p=bilerp((col+.5)/16,(row+.5)/8),s=meanPatch(img,p.x,p.y);
+  for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+   const p=bilerp((col+.5)/8,(row+.5)/8),s=meanPatch(img,p.x,p.y);
    let best=Infinity,idx=0,second=Infinity;
    calSamples.forEach((t,j)=>{const d=dist(s,t);if(d<best){second=best;best=d;idx=j;}else if(d<second)second=d;});
    decoded.push({idx,best,second});
