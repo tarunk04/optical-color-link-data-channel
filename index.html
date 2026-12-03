@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>128-Colour Optical Link POC</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#18202a;background:#f5f7fa}
+body{margin:0;padding:18px;max-width:1100px;margin-inline:auto}
+h1{font-size:1.45rem;margin:0 0 6px} p{line-height:1.45}
+.panel{background:white;border:1px solid #dce2ea;border-radius:14px;padding:16px;margin:14px 0}
+button,select{font:inherit;padding:10px 14px;border-radius:9px;border:1px solid #aab5c4;background:#fff}
+button.primary{background:#18202a;color:white;border-color:#18202a}
+button:disabled{opacity:.45}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab.active{background:#18202a;color:#fff}
+#palette{display:grid;grid-template-columns:repeat(16,minmax(12px,1fr));gap:3px;max-width:900px;margin:12px auto}
+.swatch{aspect-ratio:1.35;position:relative;border:1px solid #0002;border-radius:2px}
+.swatch small{position:absolute;inset:auto 0 2px;text-align:center;font-size:9px;color:#fff;text-shadow:0 1px 3px #000,1px 0 #000}
+#videoWrap{position:relative;max-width:900px;margin:12px auto}
+video{width:100%;display:block;background:#111;border-radius:8px}
+canvas{max-width:100%;height:auto}
+#overlay{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:#f1f4f8;border-radius:9px;padding:10px}
+.stat b{display:block;font-size:1.2rem}
+.muted{color:#5e6876;font-size:.9rem}
+.good{color:#087443}.warn{color:#9b5700}
+#results{overflow:auto;max-height:300px;font-size:.88rem}
+table{border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px solid #e5e9ef;text-align:left}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<h1>128-colour optical link — distinguishability POC</h1>
+<p class="muted">Two-device experiment: show the palette on one screen and point the other device's camera at it. This tests whether 128 colour states survive your display + camera + room conditions.</p>
+<div class="tabs">
+<button class="tab active" id="senderTab">Sender / display</button>
+<button class="tab" id="receiverTab">Receiver / camera</button>
+</div>
+<section id="sender" class="panel">
+<h2>1. Display calibration palette</h2>
+<p>128 RGB states arranged as 16 columns × 8 rows. Keep the whole grid visible, increase screen brightness, and avoid glare. The small numbers identify cells; the receiver samples the centre of each patch.</p>
+<div class="stats">
+<div class="stat"><b>128</b><span>colour states</span></div>
+<div class="stat"><b>7 bits</b><span>per ideal symbol</span></div>
+<div class="stat"><b>16 × 8</b><span>calibration patches</span></div>
+</div>
+<div id="palette"></div>
+<p class="muted">For best results, open this page on a laptop/tablet as the sender. Set browser zoom so the entire palette is large and unobstructed.</p>
+<button class="primary" onclick="document.documentElement.requestFullscreen?.()">Fullscreen palette page</button>
+</section>
+<section id="receiver" class="panel hidden">
+<h2>2. Capture and calibrate</h2>
+<p>Open this page on the camera device. Start the rear camera, aim at the sender palette, then tap its four outer corners in order: top-left, top-right, bottom-right, bottom-left. Keep the sender palette fully inside the camera view.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<select id="cameraSelect"><option value="">Default camera</option></select>
+<button class="primary" id="startCamera">Start camera</button>
+<button id="stopCamera" disabled>Stop camera</button>
+<button id="resetCorners">Reset corner taps</button>
+</div>
+<div id="videoWrap">
+<video id="video" autoplay playsinline muted></video>
+<canvas id="overlay"></canvas>
+</div>
+<p id="cornerStatus" class="muted">Corners selected: 0 / 4</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="primary" id="calibrate" disabled>Calibrate 128 colours</button>
+<button id="testLive" disabled>Test live decoding</button>
+</div>
+<div class="stats" style="margin-top:12px">
+<div class="stat"><b id="sampled">—</b><span>patches sampled</span></div>
+<div class="stat"><b id="unique">—</b><span>unique decoded states</span></div>
+<div class="stat"><b id="minDist">—</b><span>minimum nearest-centre distance</span></div>
+<div class="stat"><b id="margin">—</b><span>median separation margin</span></div>
+</div>
+<p id="summary" class="muted">Calibration results will appear here. Distance and margin are measured in camera RGB units (0–441), not perceptual colour difference.</p>
+<div id="results"></div>
+</section>
+<p class="muted">Important: this is a controlled lab POC, not yet a data-transfer protocol. Auto white balance, exposure, focus, display brightness, viewing angle and ambient light can change the results. Browser camera access generally requires HTTPS or localhost.</p>
+<script>
+const colours=[];
+for(let r=0;r<4;r++) for(let g=0;g<4;g++) for(let b=0;b<8;b++)
+  colours.push([Math.round(r*255/3),Math.round(g*255/3),Math.round(b*255/7)]);
+const palette=document.getElementById('palette');
+colours.forEach((c,i)=>{
+ const d=document.createElement('div');d.className='swatch';
+ d.style.background=`rgb(${c.join(',')})`;
+ const s=document.createElement('small');s.textContent=i;d.appendChild(s);palette.appendChild(d);
+});
+const $=id=>document.getElementById(id);
+$('senderTab').onclick=()=>{ $('sender').classList.remove('hidden');$('receiver').classList.add('hidden');$('senderTab').classList.add('active');$('receiverTab').classList.remove('active'); };
+$('receiverTab').onclick=()=>{ $('receiver').classList.remove('hidden');$('sender').classList.add('hidden');$('receiverTab').classList.add('active');$('senderTab').classList.remove('active'); };
+let stream=null,corners=[],calSamples=[],running=false,raf=0;
+const video=$('video'),overlay=$('overlay'),ctx=overlay.getContext('2d');
+const sampleCanvas=document.createElement('canvas'),sctx=sampleCanvas.getContext('2d',{willReadFrequently:true});
+function drawOverlay(){
+ const w=video.clientWidth,h=video.clientHeight;
+ overlay.width=Math.max(1,Math.round(w*devicePixelRatio));overlay.height=Math.max(1,Math.round(h*devicePixelRatio));
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ctx.clearRect(0,0,w,h);
+ corners.forEach((p,i)=>{ctx.fillStyle='#00e0a4';ctx.beginPath();ctx.arc(p.x*w,p.y*h,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#001';ctx.fillText(String(i+1),p.x*w+9,p.y*h-9);});
+ if(corners.length===4){ctx.strokeStyle='#00e0a4';ctx.lineWidth=2;ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x*w,p.y*h):ctx.moveTo(p.x*w,p.y*h));ctx.closePath();ctx.stroke();}
+}
+overlay.addEventListener('click',e=>{
+ if(!video.videoWidth)return;
+ const r=overlay.getBoundingClientRect();const p={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
+ if(corners.length<4){corners.push(p);drawOverlay();$('cornerStatus').textContent=`Corners selected: ${corners.length} / 4`; $('calibrate').disabled=corners.length!==4;}
+});
+$('resetCorners').onclick=()=>{corners=[];drawOverlay();$('cornerStatus').textContent='Corners selected: 0 / 4';$('calibrate').disabled=true;};
+$('startCamera').onclick=async()=>{
+ try{
+  const deviceId=$('cameraSelect').value;
+  stream=await navigator.mediaDevices.getUserMedia({video:deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:'environment'}},audio:false});
+  video.srcObject=stream;await video.play();
+  $('stopCamera').disabled=false;$('startCamera').disabled=true;
+  const devices=await navigator.mediaDevices.enumerateDevices();
+  $('cameraSelect').innerHTML='';
+  devices.filter(d=>d.kind==='videoinput').forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||`Camera ${i+1}`;$('cameraSelect').appendChild(o);});
+  drawOverlay();
+ }catch(e){alert('Could not start camera: '+e.message);}
+};
+$('stopCamera').onclick=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('stopCamera').disabled=true;$('startCamera').disabled=false;$('testLive').disabled=true;};
+function getFrame(){sampleCanvas.width=video.videoWidth;sampleCanvas.height=video.videoHeight;sctx.drawImage(video,0,0);return sctx.getImageData(0,0,sampleCanvas.width,sampleCanvas.height);}
+function bilerp(u,v){
+ const [a,b,c,d]=corners;
+ return {x:(1-u)*(1-v)*a.x+u*(1-v)*b.x+u*v*c.x+(1-u)*v*d.x,
+         y:(1-u)*(1-v)*a.y+u*(1-v)*b.y+u*v*c.y+(1-u)*v*d.y};
+}
+function meanPatch(img,cx,cy){
+ const x=Math.round(cx*img.width),y=Math.round(cy*img.height);
+ const rx=Math.max(2,Math.round(img.width*.0035)),ry=Math.max(2,Math.round(img.height*.0035));
+ let r=0,g=0,b=0,n=0;
+ for(let yy=Math.max(0,y-ry);yy<=Math.min(img.height-1,y+ry);yy+=2)
+  for(let xx=Math.max(0,x-rx);xx<=Math.min(img.width-1,x+rx);xx+=2){
+   const k=(yy*img.width+xx)*4;r+=img.data[k];g+=img.data[k+1];b+=img.data[k+2];n++;
+  }
+ return [r/n,g/n,b/n];
+}
+function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
+$('calibrate').onclick=()=>{
+ if(!video.videoWidth||corners.length!==4)return;
+ const img=getFrame();calSamples=[];
+ for(let row=0;row<8;row++)for(let col=0;col<16;col++){
+  const p=bilerp((col+.5)/16,(row+.5)/8);
+  calSamples.push(meanPatch(img,p.x,p.y));
+ }
+ const nearest=calSamples.map((s,i)=>({i,ds:calSamples.map((t,j)=>j===i?Infinity:dist(s,t)).sort((a,b)=>a-b)}));
+ const unique=calSamples.filter((s,i)=>!calSamples.slice(0,i).some(t=>dist(s,t)<3)).length;
+ const minD=Math.min(...nearest.map(x=>x.ds[0]));
+ const margins=nearest.map(x=>x.ds[0]-x.ds[1]).sort((a,b)=>a-b);
+ const median=margins[Math.floor(margins.length/2)];
+ $('sampled').textContent='128';$('unique').textContent=unique;$('minDist').textContent=minD.toFixed(1);$('margin').textContent=median.toFixed(1);
+ $('summary').innerHTML=`<span class="${unique===128&&minD>12?'good':'warn'}">${unique===128?'All 128 samples are distinct under the current camera capture.':'Some colours are colliding or nearly colliding.'}</span> The minimum closest-pair distance is ${minD.toFixed(1)} RGB units. Larger distance is better.`;
+ let rows='<table><thead><tr><th>Cell</th><th>Expected RGB</th><th>Captured RGB</th><th>Nearest other sample</th></tr></thead><tbody>';
+ calSamples.forEach((s,i)=>{let best=Infinity,bj=-1;calSamples.forEach((t,j)=>{if(i!==j&&dist(s,t)<best){best=dist(s,t);bj=j;}});
+ rows+=`<tr><td>${i}</td><td>${colours[i].join(', ')}</td><td>${s.map(Math.round).join(', ')}</td><td>${bj} (${best.toFixed(1)})</td></tr>`;});
+ $('results').innerHTML=rows+'</tbody></table>';
+ $('testLive').disabled=false;
+};
+$('testLive').onclick=()=>{
+ if(!calSamples.length)return;
+ running=!running;$('testLive').textContent=running?'Stop live test':'Test live decoding';
+ const loop=()=>{
+  if(!running)return;
+  const img=getFrame(),decoded=[];
+  for(let row=0;row<8;row++)for(let col=0;col<16;col++){
+   const p=bilerp((col+.5)/16,(row+.5)/8),s=meanPatch(img,p.x,p.y);
+   let best=Infinity,idx=0,second=Infinity;
+   calSamples.forEach((t,j)=>{const d=dist(s,t);if(d<best){second=best;best=d;idx=j;}else if(d<second)second=d;});
+   decoded.push({idx,best,second});
+  }
+  const confidence=decoded.filter(x=>x.best<35&&x.second-x.best>5).length;
+  $('summary').textContent=`Live: ${confidence}/128 cells currently decode with a basic confidence threshold. This is a rough stability indicator, not a bit-error-rate measurement.`;
+  raf=requestAnimationFrame(loop);
+ };
+ loop();
+};
+window.addEventListener('resize',drawOverlay);
+</script>
+</body>
+</html>
