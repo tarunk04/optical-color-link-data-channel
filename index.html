@@ -92,7 +92,7 @@ colours.forEach((c,i)=>{
 const $=id=>document.getElementById(id);
 $('senderTab').onclick=()=>{ $('sender').classList.remove('hidden');$('receiver').classList.add('hidden');$('senderTab').classList.add('active');$('receiverTab').classList.remove('active'); };
 $('receiverTab').onclick=()=>{ $('receiver').classList.remove('hidden');$('sender').classList.add('hidden');$('receiverTab').classList.add('active');$('senderTab').classList.remove('active'); };
-let stream=null,boardQuad=null,calSamples=[],running=false,raf=0,detectorReady=false,lastDetect=0;
+let stream=null,boardQuad=null,calSamples=[],running=false,raf=0,detectorReady=false,lastDetect=0,stableFrames=0;
 const video=$('video'),overlay=$('overlay'),ctx=overlay.getContext('2d');
 const sampleCanvas=document.createElement('canvas'),sctx=sampleCanvas.getContext('2d',{willReadFrequently:true});
 const warpCanvas=document.createElement('canvas'),wctx=warpCanvas.getContext('2d',{willReadFrequently:true});
@@ -123,7 +123,7 @@ function detectBoard(){
    cv.approxPolyDP(c,approx,.025*per,true);
    const area=Math.abs(cv.contourArea(approx));
    if(approx.rows===4&&area>src.cols*src.rows*.06&&area>bestArea){
-    const pts=[];for(let j=0;j<4;j++)pts.push({x:approx.intAt(j,0),y:approx.intAt(j,1)});
+    const pts=[];for(let j=0;j<4;j++)pts.push({x:approx.data32S()[j*2],y:approx.data32S()[j*2+1]});
     const q=orderQuad(pts),width=(Math.hypot(q[1].x-q[0].x,q[1].y-q[0].y)+Math.hypot(q[2].x-q[3].x,q[2].y-q[3].y))/2;
     const height=(Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y)+Math.hypot(q[2].x-q[1].x,q[2].y-q[1].y))/2;
     const ratio=width/height;
@@ -140,10 +140,12 @@ function detectBoard(){
    cv.imshow(warpCanvas,warped);
    from.delete();to.delete();transform.delete();warped.delete();
    $('detectStatus').textContent='Grid detected — perspective corrected';
-   $('calibrate').disabled=false;
-   drawOverlay();return true;
+   $('calibrate').disabled=false;stableFrames++;
+   drawOverlay();
+   if(stableFrames>=3&&!calSamples.length)$('calibrate').click();
+   return true;
   }
-  boardQuad=null;$('detectStatus').textContent='Searching for framed grid…';drawOverlay();return false;
+  boardQuad=null;stableFrames=0;$('detectStatus').textContent='Searching for framed grid…';drawOverlay();return false;
  }catch(e){$('detectStatus').textContent='Detection error: '+e.message;return false;}
  finally{[src,gray,binary,contours,hierarchy,kernel].forEach(x=>{if(x&&x.delete)x.delete();});}
 }
