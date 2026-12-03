@@ -153,7 +153,7 @@ function readWarpedCells(){
  const img=wctx.getImageData(0,0,1080,800),samples=[];
  // The frame and padding occupy the outer ~3.5%; sample the centre of each colour patch.
  for(let row=0;row<2;row++)for(let col=0;col<4;col++){
-  const cx=(46+(col+.5)*254.5)/1080,cy=(46+(row+.5)*187)/470;
+  const cx=(46+(col+.5)*254.5)/1080,cy=(row===0?0.30:0.58);
   samples.push(meanPatch(img,cx,cy));
  }
  return samples;
