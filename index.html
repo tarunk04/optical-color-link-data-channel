@@ -82,7 +82,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:5px;border-bottom:1px so
 <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
 <script>
 const colours=[];
-colours.push(...[[255,0,0],[0,255,0],[0,0,255],[255,255,0],[0,255,255],[255,0,255],[255,128,0],[255,255,255]]);
+colours.push(...[[255,0,0],[0,255,0],[0,0,255],[255,255,0],[0,255,255],[255,0,255],[255,128,0],[0,0,0]]);
 const palette=document.getElementById('palette');
 colours.forEach((c,i)=>{
  const d=document.createElement('div');d.className='swatch';
@@ -123,7 +123,7 @@ function detectBoard(){
    cv.approxPolyDP(c,approx,.025*per,true);
    const area=Math.abs(cv.contourArea(approx));
    if(approx.rows===4&&area>src.cols*src.rows*.06&&area>bestArea){
-    const pts=[];for(let j=0;j<4;j++)pts.push({x:approx.data32S()[j*2],y:approx.data32S()[j*2+1]});
+    const pts=[];for(let j=0;j<4;j++)pts.push({x:approx.data32S[j*2],y:approx.data32S[j*2+1]});
     const q=orderQuad(pts),width=(Math.hypot(q[1].x-q[0].x,q[1].y-q[0].y)+Math.hypot(q[2].x-q[3].x,q[2].y-q[3].y))/2;
     const height=(Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y)+Math.hypot(q[2].x-q[1].x,q[2].y-q[1].y))/2;
     const ratio=width/height;
